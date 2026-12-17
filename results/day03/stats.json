@@ -1,0 +1,32 @@
+{
+ "burgers_nu0.1": {
+  "n_train": 1000,
+  "n_test": 200,
+  "resolution": 1024,
+  "input_std": 0.5880249738693237,
+  "output_std": 0.009623671881854534,
+  "output_over_input_norm": 0.015507573261857033,
+  "input_max_abs": 2.3993985652923584,
+  "output_max_abs": 0.03215997666120529,
+  "energy_frac_input_modes<=16": 0.9998291792962319,
+  "energy_frac_output_modes<=16": 0.9999999999999994,
+  "baseline_zero_rel_l2": 1.0,
+  "baseline_heat_rel_l2": 0.06978052995553409,
+  "train_test_mean_std_diff": 0.01099175214767456
+ },
+ "burgers_nu0.01": {
+  "n_train": 1000,
+  "n_test": 200,
+  "resolution": 1024,
+  "input_std": 0.5880249738693237,
+  "output_std": 0.18234722316265106,
+  "output_over_input_norm": 0.3500196635723114,
+  "input_max_abs": 2.3993985652923584,
+  "output_max_abs": 0.3765122592449188,
+  "energy_frac_input_modes<=16": 0.9998291792962319,
+  "energy_frac_output_modes<=16": 0.9999998642231827,
+  "baseline_zero_rel_l2": 1.0,
+  "baseline_heat_rel_l2": 1.0476280979512085,
+  "train_test_mean_std_diff": 0.01099175214767456
+ }
+}
