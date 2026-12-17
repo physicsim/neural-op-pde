@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# 데이터셋과 학습된 가중치는 크니까 git 에 올리지 않아요 (만드는 스크립트만 올림)
+data/*
+!data/README.md
+*.pt
+*.pth
+*.npz
+
+# 결과: 작은 표·그림만 올리고 큰 파일은 제외
+results/**/*.npy

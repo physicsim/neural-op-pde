@@ -1,0 +1,7 @@
+# torch 는 CPU 판을 따로 설치해요 (.devcontainer/devcontainer.json 참고).
+# Kaggle 에는 GPU 판 torch 가 이미 들어 있어요.
+numpy
+scipy
+matplotlib
+pytest
+ipykernel
