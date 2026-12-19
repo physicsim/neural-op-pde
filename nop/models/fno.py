@@ -71,3 +71,75 @@ class FNO1d(nn.Module):
 def count_params(model):
     """실수 파라미터 개수. 복소 파라미터는 실수 2개로 셉니다 (torch 의 numel 은 복소수를 1개로 세요)."""
     return sum(p.numel() * (2 if p.is_complex() else 1) for p in model.parameters())
+
+
+# ---------------------------------------------------------------- 2D (12/26)
+
+class SpectralConv2d(nn.Module):
+    """2D 스펙트럼 합성곱. rfft2 는 마지막 축만 절반(0..N/2)이고 첫 축은 양·음 주파수가 다 있어서,
+    첫 축의 낮은 모드는 앞쪽 [:m1] (양수)과 뒤쪽 [-m1:] (음수) 두 덩어리예요. 덩어리마다 가중치를 따로 둬요."""
+
+    def __init__(self, in_channels, out_channels, modes1, modes2):
+        super().__init__()
+        self.out_channels, self.m1, self.m2 = out_channels, modes1, modes2
+        scale = 1.0 / (in_channels * out_channels)
+        self.w_pos = nn.Parameter(scale * torch.rand(in_channels, out_channels, modes1, modes2, dtype=torch.cfloat))
+        self.w_neg = nn.Parameter(scale * torch.rand(in_channels, out_channels, modes1, modes2, dtype=torch.cfloat))
+
+    def forward(self, v):
+        B, C, N1, N2 = v.shape
+        v_hat = torch.fft.rfft2(v)                                         # (B, C, N1, N2//2+1)
+        m1, m2 = min(self.m1, N1 // 2), min(self.m2, v_hat.shape[-1])
+        out = torch.zeros(B, self.out_channels, N1, v_hat.shape[-1], dtype=torch.cfloat, device=v.device)
+        out[:, :, :m1, :m2] = torch.einsum("bixy,ioxy->boxy", v_hat[:, :, :m1, :m2], self.w_pos[:, :, :m1, :m2])
+        out[:, :, -m1:, :m2] = torch.einsum("bixy,ioxy->boxy", v_hat[:, :, -m1:, :m2], self.w_neg[:, :, :m1, :m2])
+        return torch.fft.irfft2(out, s=(N1, N2))
+
+
+class FNO2d(nn.Module):
+    """입력 (B, N1, N2) 또는 (B, N1, N2, C_in) → 출력 (B, N1, N2).
+    padding: 비주기 문제(Darcy: 경계에서 u=0)에서 FFT 의 주기성 가정이 경계를 서로 잇지 않도록
+    오른쪽·위쪽에 0 을 덧대고 계산한 뒤 잘라내요."""
+
+    def __init__(self, modes=12, width=32, n_layers=4, in_channels=1, out_channels=1, padding=8, proj_width=128):
+        super().__init__()
+        self.padding = padding
+        self.lift = nn.Linear(in_channels + 2, width)
+        self.spectral = nn.ModuleList([SpectralConv2d(width, width, modes, modes) for _ in range(n_layers)])
+        self.pointwise = nn.ModuleList([nn.Conv2d(width, width, 1) for _ in range(n_layers)])
+        self.proj1 = nn.Linear(width, proj_width)
+        self.proj2 = nn.Linear(proj_width, out_channels)
+
+    def forward(self, a):
+        squeeze = a.dim() == 3
+        if squeeze:
+            a = a.unsqueeze(-1)
+        B, N1, N2, _ = a.shape
+        gx = torch.linspace(0, 1, N1, device=a.device).view(1, N1, 1, 1).expand(B, N1, N2, 1)
+        gy = torch.linspace(0, 1, N2, device=a.device).view(1, 1, N2, 1).expand(B, N1, N2, 1)
+        v = self.lift(torch.cat([a, gx, gy], dim=-1)).permute(0, 3, 1, 2)      # (B, W, N1, N2)
+        if self.padding:
+            v = F.pad(v, [0, self.padding, 0, self.padding])
+        for i, (K, Wp) in enumerate(zip(self.spectral, self.pointwise)):
+            v = K(v) + Wp(v)
+            if i < len(self.spectral) - 1:
+                v = F.gelu(v)
+        if self.padding:
+            v = v[..., :N1, :N2]
+        u = self.proj2(F.gelu(self.proj1(v.permute(0, 2, 3, 1))))
+        return u.squeeze(-1) if squeeze else u
+
+
+class Normalized(nn.Module):
+    """입력을 (a - x_mean)/x_std 로, 출력을 y_std 배로. 정규화 상수를 버퍼로 저장해서
+    model.pt 하나만 불러오면 원래 단위로 예측해요."""
+
+    def __init__(self, model, x_mean, x_std, y_std):
+        super().__init__()
+        self.model = model
+        self.register_buffer("x_mean", torch.tensor(float(x_mean)))
+        self.register_buffer("x_std", torch.tensor(float(x_std)))
+        self.register_buffer("y_std", torch.tensor(float(y_std)))
+
+    def forward(self, a):
+        return self.model((a - self.x_mean) / self.x_std) * self.y_std
