@@ -43,6 +43,9 @@ p.add_argument("--no-grid", action="store_true", help="좌표 채널을 넣지 �
 p.add_argument("--device", default="auto")
 p.add_argument("--seed", type=int, default=0)
 p.add_argument("--log-every", type=int, default=10)
+p.add_argument("--loss-eps", type=float, default=0.0, help="손실 분모 바닥값 (출력 크기 중앙값의 비율, 예: 0.1)")
+p.add_argument("--val-frac", type=float, default=0.0, help="학습 세트에서 떼어 낼 검증 비율 (예: 0.1)")
+p.add_argument("--keep-best", action="store_true", help="검증 오차가 가장 낮았던 epoch 의 가중치로 끝냄")
 p.add_argument("--name", default=None)
 a = p.parse_args()
 
@@ -70,7 +73,8 @@ with open(f"{out}/config.json", "w") as f:
 print(f"데이터 {a.data}: 학습 {len(X)}, 시험 {len(Xt)}, 해상도 {N}")
 print(f"모델: modes {a.modes}, width {a.width}, 층 {a.layers}, 파라미터 {count_params(model):,}개, 장치 {device}")
 hist = train(model, X, Y, Xt, Yt, epochs=a.epochs, batch_size=a.batch, lr=a.lr, step_size=a.step,
-             gamma=a.gamma, device=device, log_every=a.log_every, seed=a.seed)
+             gamma=a.gamma, device=device, log_every=a.log_every, seed=a.seed,
+             loss_eps=a.loss_eps, val_frac=a.val_frac, keep_best=a.keep_best)
 
 # ---- 저장과 요약 ----
 torch.save(model.state_dict(), f"{out}/model.pt")
