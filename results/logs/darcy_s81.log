@@ -1,9 +1,17 @@
-Traceback (most recent call last):
-  File "/kaggle/working/neural-op-pde/scripts/train_darcy.py", line 34, in <module>
-    d = load_darcy(a.data, sub=a.sub)
-  File "/kaggle/working/neural-op-pde/nop/data/darcy_data.py", line 41, in load_darcy
-    f = np.load(path)
-  File "/usr/local/lib/python3.13/dist-packages/numpy/lib/_npyio_impl.py", line 459, in load
-    fid = stack.enter_context(open(os.fspath(file), "rb"))
-                              ~~~~^^^^^^^^^^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: 'data/darcy.npz'
+Darcy 81x81: 학습 1000, 시험 200
+darcy_s81: 파라미터 2,368,001개, 장치 cuda
+epoch    1  학습 6.0233e-01  검증 2.1010e-01  시험 2.1417e-01  lr 1.0e-03       7 s
+epoch   50  학습 1.9711e-02  검증 1.8132e-02  시험 1.7393e-02  lr 1.0e-03     135 s
+epoch  100  학습 1.4146e-02  검증 1.3725e-02  시험 1.3346e-02  lr 5.0e-04     273 s
+epoch  150  학습 1.4204e-02  검증 1.4710e-02  시험 1.5259e-02  lr 5.0e-04     412 s
+epoch  200  학습 1.1164e-02  검증 1.1541e-02  시험 1.1622e-02  lr 2.5e-04     550 s
+epoch  250  학습 8.7436e-03  검증 9.9702e-03  시험 1.0028e-02  lr 2.5e-04     689 s
+epoch  300  학습 8.3388e-03  검증 1.0125e-02  시험 9.9105e-03  lr 1.3e-04     827 s
+epoch  350  학습 7.2671e-03  검증 9.0577e-03  시험 9.1647e-03  lr 1.3e-04     966 s
+epoch  400  학습 7.3693e-03  검증 9.5308e-03  시험 9.2755e-03  lr 6.3e-05    1105 s
+epoch  450  학습 6.6801e-03  검증 8.8773e-03  시험 8.8521e-03  lr 6.3e-05    1244 s
+epoch  500  학습 6.6118e-03  검증 8.6222e-03  시험 8.5677e-03  lr 3.1e-05    1382 s
+검증 오차가 가장 낮았던 epoch 482 의 가중치로 되돌림 (검증 8.5234e-03)
+
+시험 상대 L2 오차: 평균 8.603e-03, 중앙값 8.071e-03, 최대 3.145e-02  /  학습 시간 1382.3 s
+결과: results/darcy_s81/
