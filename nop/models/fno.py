@@ -65,7 +65,7 @@ class FNO1d(nn.Module):
             if i < len(self.spectral) - 1:                        # 마지막 층 뒤에는 활성화 없음 (논문과 같음)
                 v = F.gelu(v)
         u = self.proj2(F.gelu(self.proj1(v.permute(0, 2, 1))))   # (B, N, C_out)
-        return u.squeeze(-1) if squeeze else u
+        return u.squeeze(-1) if (squeeze or u.shape[-1] == 1) else u   # 출력 채널이 하나면 마지막 축을 없앰
 
 
 def count_params(model):
@@ -127,7 +127,7 @@ class FNO2d(nn.Module):
         if self.padding:
             v = v[..., :N1, :N2]
         u = self.proj2(F.gelu(self.proj1(v.permute(0, 2, 3, 1))))
-        return u.squeeze(-1) if squeeze else u
+        return u.squeeze(-1) if (squeeze or u.shape[-1] == 1) else u   # 출력 채널이 하나면 마지막 축을 없앰
 
 
 class Normalized(nn.Module):
@@ -143,3 +143,19 @@ class Normalized(nn.Module):
 
     def forward(self, a):
         return self.model((a - self.x_mean) / self.x_std) * self.y_std
+
+
+class ChannelNormalized(nn.Module):
+    """입력 채널마다 (a − 평균)/표준편차, 출력은 (u − 평균)/표준편차 단위로 학습하고 원래 단위로 되돌려요.
+    소자 문제처럼 채널마다 크기가 다르고(도핑 로그 ±5, 전압 ±1, 마스크 0/1) 출력 평균이 0 이 아닐 때 써요."""
+
+    def __init__(self, model, x_mean, x_std, y_mean, y_std):
+        super().__init__()
+        self.model = model
+        self.register_buffer("x_mean", torch.as_tensor(x_mean, dtype=torch.float32))
+        self.register_buffer("x_std", torch.as_tensor(x_std, dtype=torch.float32))
+        self.register_buffer("y_mean", torch.tensor(float(y_mean)))
+        self.register_buffer("y_std", torch.tensor(float(y_std)))
+
+    def forward(self, a):
+        return self.model((a - self.x_mean) / self.x_std) * self.y_std + self.y_mean
