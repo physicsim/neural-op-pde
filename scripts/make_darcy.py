@@ -47,15 +47,16 @@ for n in [81, 161]:
     s = 320 // (n - 1)
     r = ref[::s, ::s]
     print(f"  n={n:4d}  321 격자 해와 상대 L2 차이 {np.linalg.norm(sols[n] - r) / np.linalg.norm(r):.1e}")
-print("  → 계수가 뚝 끊기는 면 근처에서 정확도가 2차보다 떨어져요(1~2차 사이). 이 값이 데이터의 "정답 오차 바닥"이에요.")
+print("  → 계수가 뚝 끊기는 면 근처에서 정확도가 2차보다 떨어져요(1~2차 사이). 이 값이 데이터의 '정답 오차 바닥'이에요.")
 
 print(f"\n== 3. 데이터셋: 학습 {a.n_train}, 시험 {a.n_test}, {a.n_solve}x{a.n_solve} ==")
 data, meta = make_darcy(a.n_train, a.n_test, a.n_solve, a.alpha, a.tau, seed=a.seed)
 save(a.out, data, meta)
 print(f"저장: {a.out}  ({os.path.getsize(a.out) / 2**20:.1f} MB, {meta['wall_s']} s)")
 
-fig, ax = plt.subplots(2, 4, figsize=(13, 6))
-for i in range(4):
+k = min(4, len(data["x_train"]))
+fig, ax = plt.subplots(2, k, figsize=(3.3 * k, 6), squeeze=False)
+for i in range(k):
     ax[0, i].imshow(data["x_train"][i].T, origin="lower", extent=[0, 1, 0, 1], cmap="coolwarm")
     ax[0, i].set_title(f"a(x,y) #{i}")
     im = ax[1, i].imshow(data["y_train"][i].T, origin="lower", extent=[0, 1, 0, 1], cmap="viridis")

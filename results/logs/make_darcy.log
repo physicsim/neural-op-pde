@@ -1,0 +1,4 @@
+  File "/kaggle/working/neural-op-pde/scripts/make_darcy.py", line 50
+    print("  → 계수가 뚝 끊기는 면 근처에서 정확도가 2차보다 떨어져요(1~2차 사이). 이 값이 데이터의 "정답 오차 바닥"이에요.")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
