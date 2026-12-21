@@ -6,6 +6,9 @@
   # 12/22 (GPU): 논문 설정
   python scripts/train_fno.py --data data/burgers_nu0.1.npz --sub 8 --epochs 500 --name nu0.1_s128
 
+기본값 (12/21 안정화 실험 결과 반영): 학습 세트의 10 % 를 검증으로 떼고, 검증 오차가 가장 낮았던 epoch 의
+가중치로 끝내요. 12/22 이전과 같은 조건으로 돌리려면  --val-frac 0 --no-keep-best
+
 결과: results/<name>/ 에 config.json, history.json, model.pt, curve.png, examples.png
 """
 import argparse
@@ -44,8 +47,9 @@ p.add_argument("--device", default="auto")
 p.add_argument("--seed", type=int, default=0)
 p.add_argument("--log-every", type=int, default=10)
 p.add_argument("--loss-eps", type=float, default=0.0, help="손실 분모 바닥값 (출력 크기 중앙값의 비율, 예: 0.1)")
-p.add_argument("--val-frac", type=float, default=0.0, help="학습 세트에서 떼어 낼 검증 비율 (예: 0.1)")
-p.add_argument("--keep-best", action="store_true", help="검증 오차가 가장 낮았던 epoch 의 가중치로 끝냄")
+p.add_argument("--val-frac", type=float, default=0.1, help="학습 세트에서 떼어 낼 검증 비율 (기본 0.1, 12/21 부터)")
+p.add_argument("--keep-best", action=argparse.BooleanOptionalAction, default=True,
+               help="검증 오차가 가장 낮았던 epoch 의 가중치로 끝냄 (기본 켜짐, 끄려면 --no-keep-best)")
 p.add_argument("--name", default=None)
 a = p.parse_args()
 
@@ -92,6 +96,8 @@ plt.figure(figsize=(5.5, 4))
 plt.semilogy(hist["epoch"], hist["train_rel_l2"], "o-", ms=3, label="train")
 plt.semilogy(hist["epoch"], hist["test_rel_l2"], "s-", ms=3, label="test")
 plt.axhline(summary["baseline_heat_rel_l2"], color="gray", ls=":", label="heat-eq baseline")
+if "best_epoch" in hist:
+    plt.axvline(hist["best_epoch"], color="green", ls="--", lw=1, label=f"chosen epoch {hist['best_epoch']}")
 plt.xlabel("epoch"); plt.ylabel("relative L2 error"); plt.grid(alpha=0.3, which="both"); plt.legend()
 plt.title(f"{name}"); plt.tight_layout(); plt.savefig(f"{out}/curve.png", dpi=110); plt.close()
 
