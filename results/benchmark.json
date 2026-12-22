@@ -1,0 +1,157 @@
+{
+ "hardware": {
+  "cpu": "x86_64",
+  "cpu_threads": 2,
+  "gpu": "Tesla T4"
+ },
+ "burgers": [
+  {
+   "method": "solver N=1024",
+   "hw": "cpu",
+   "batch": 100,
+   "ms_per_sample": 237.72904661999746,
+   "rel_l2": 2.649777725887964e-08
+  },
+  {
+   "method": "solver N=1024",
+   "hw": "cpu",
+   "batch": 1,
+   "ms_per_sample": 334.4948043333413,
+   "rel_l2": 2.649777725887964e-08
+  },
+  {
+   "method": "solver N=256",
+   "hw": "cpu",
+   "batch": 100,
+   "ms_per_sample": 10.220661600001222,
+   "rel_l2": 2.651237902495999e-08
+  },
+  {
+   "method": "solver N=256",
+   "hw": "cpu",
+   "batch": 1,
+   "ms_per_sample": 55.580515666709594,
+   "rel_l2": 2.651237902495999e-08
+  },
+  {
+   "method": "solver N=128",
+   "hw": "cpu",
+   "batch": 100,
+   "ms_per_sample": 2.887905029997455,
+   "rel_l2": 3.059950473601669e-08
+  },
+  {
+   "method": "solver N=128",
+   "hw": "cpu",
+   "batch": 1,
+   "ms_per_sample": 26.982603666662424,
+   "rel_l2": 3.059950473601669e-08
+  },
+  {
+   "method": "solver N=64",
+   "hw": "cpu",
+   "batch": 100,
+   "ms_per_sample": 0.8258027600004425,
+   "rel_l2": 2.1270607049158772e-05
+  },
+  {
+   "method": "solver N=64",
+   "hw": "cpu",
+   "batch": 1,
+   "ms_per_sample": 11.629646666582024,
+   "rel_l2": 2.1270607049158772e-05
+  },
+  {
+   "method": "solver N=32",
+   "hw": "cpu",
+   "batch": 100,
+   "ms_per_sample": 0.321870099996886,
+   "rel_l2": 0.003869959803495534
+  },
+  {
+   "method": "solver N=32",
+   "hw": "cpu",
+   "batch": 1,
+   "ms_per_sample": 5.873038666625992,
+   "rel_l2": 0.003869959803495534
+  },
+  {
+   "method": "FNO (N=128)",
+   "hw": "cpu",
+   "batch": 1,
+   "ms_per_sample": 2.6701681500071572,
+   "rel_l2": 0.002103552744620711
+  },
+  {
+   "method": "FNO (N=128)",
+   "hw": "cpu",
+   "batch": 100,
+   "ms_per_sample": 0.28426249650010504,
+   "rel_l2": 0.002103552744620711
+  },
+  {
+   "method": "FNO (N=128)",
+   "hw": "cuda",
+   "batch": 1,
+   "ms_per_sample": 1.8425406500000463,
+   "rel_l2": 0.002103552744620711
+  },
+  {
+   "method": "FNO (N=128)",
+   "hw": "cuda",
+   "batch": 100,
+   "ms_per_sample": 0.019793501499862032,
+   "rel_l2": 0.002103552744620711
+  }
+ ],
+ "device": [
+  {
+   "method": "Newton solver h=0.5 nm (정답)",
+   "hw": "cpu",
+   "batch": 1,
+   "ms_per_sample": 2275.227170800008,
+   "rms_mV": 9.526119249688061e-06,
+   "rel_l2": 2.5808136199305197e-08
+  },
+  {
+   "method": "Newton solver h=1.0 nm",
+   "hw": "cpu",
+   "batch": 1,
+   "ms_per_sample": 364.8870774499983,
+   "rms_mV": 1.3011540417934941,
+   "rel_l2": 0.0034065929530502706
+  },
+  {
+   "method": "FNO 2D",
+   "hw": "cpu",
+   "batch": 1,
+   "ms_per_sample": 18.15187515001071,
+   "rms_mV": 2.240210771560669,
+   "rel_l2": 0.005938326008617878
+  },
+  {
+   "method": "FNO 2D",
+   "hw": "cpu",
+   "batch": 20,
+   "ms_per_sample": 16.258496062499717,
+   "rms_mV": 2.240210771560669,
+   "rel_l2": 0.005938326008617878
+  },
+  {
+   "method": "FNO 2D",
+   "hw": "cuda",
+   "batch": 1,
+   "ms_per_sample": 2.7697846500132073,
+   "rms_mV": 2.240210771560669,
+   "rel_l2": 0.005938326008617878
+  },
+  {
+   "method": "FNO 2D",
+   "hw": "cuda",
+   "batch": 20,
+   "ms_per_sample": 0.6051000224999825,
+   "rms_mV": 2.240210771560669,
+   "rel_l2": 0.005938326008617878
+  }
+ ]
+}
