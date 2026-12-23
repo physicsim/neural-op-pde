@@ -22,7 +22,7 @@ def git_commit():
         return ""
 
 
-def run_experiment(name, model, data, args, extra_config=None, baseline=None):
+def run_experiment(name, model, data, args, extra_config=None, baseline=None, extra_loss=None):
     """data: dict(x_train, y_train, x_test, y_test). args: argparse 결과 (epochs, batch, lr, step, gamma, seed, log_every).
     baseline: (이름, 시험 상대 오차 평균) 을 곡선에 점선으로 그릴 때."""
     out = os.path.join("results", name)
@@ -36,7 +36,7 @@ def run_experiment(name, model, data, args, extra_config=None, baseline=None):
     hist = train(model, data["x_train"], data["y_train"], data["x_test"], data["y_test"],
                  epochs=args.epochs, batch_size=args.batch, lr=args.lr, step_size=args.step,
                  gamma=args.gamma, device=device, log_every=args.log_every, seed=args.seed,
-                 loss_eps=args.loss_eps, val_frac=args.val_frac, keep_best=args.keep_best)
+                 loss_eps=args.loss_eps, val_frac=args.val_frac, keep_best=args.keep_best, extra_loss=extra_loss)
     torch.save(model.state_dict(), f"{out}/model.pt")
     errs = evaluate(model, data["x_test"], data["y_test"], device)
     summary = {"test_rel_l2_mean": float(errs.mean()), "test_rel_l2_median": float(np.median(errs)),

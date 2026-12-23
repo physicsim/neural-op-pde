@@ -113,15 +113,20 @@ def assemble(g, dir_mask, val):
     return A, rhs, idx
 
 
-def solve_device(N_A=5e17, N_SD=1e20, sigma_y=5.0, sigma_x=3.0, L_g=40.0, V_g=0.5, g=None, log=None, return_info=False):
-    """반환: φ (V), 모양 (ny, nx). return_info=True 면 (φ, dict(N, gate, newton 기록))."""
+def solve_device(N_A=5e17, N_SD=1e20, sigma_y=5.0, sigma_x=3.0, L_g=40.0, V_g=0.5, g=None, log=None, return_info=False,
+                 init_phi=None, tol=1e-10):
+    """반환: φ (V), 모양 (ny, nx). return_info=True 면 (φ, dict(N, gate, newton 기록)).
+    init_phi: 뉴턴 초기값 (V, 이 격자 모양). 없으면 국소 전하 중성. 1/5 에서 FNO 예측을 넣어 반복 수를 줄여요."""
     g = g or Geometry()
     N = doping_map(g, N_A, N_SD, sigma_y, sigma_x, L_g)
     dir_mask, val, gate = boundary(g, N, V_g, L_g)
     A, rhs, idx = assemble(g, dir_mask, val)
     unk = ~dir_mask
-    psi0 = np.where(g.semi, neutral_psi(N), (V_g + PHI_GATE) / VT)[unk]
-    psi_u, hist = newton(A, rhs, N[unk], g.semi_frac[unk], psi0, log=log)
+    if init_phi is None:
+        psi0 = np.where(g.semi, neutral_psi(N), (V_g + PHI_GATE) / VT)[unk]
+    else:
+        psi0 = (np.asarray(init_phi, dtype=float) / VT)[unk]
+    psi_u, hist = newton(A, rhs, N[unk], g.semi_frac[unk], psi0, tol=tol, log=log)
     psi = val.copy()
     psi[unk] = psi_u
     phi = psi * VT

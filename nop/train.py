@@ -42,8 +42,10 @@ def evaluate(model, x, y, device, batch_size=100):
 
 def train(model, x_train, y_train, x_test, y_test, epochs=500, batch_size=20, lr=1e-3,
           weight_decay=1e-4, step_size=100, gamma=0.5, device="auto", log_every=10, seed=0, log=print,
-          loss_eps=0.0, val_frac=0.0, keep_best=False):
-    """반환: history dict (epoch 별 학습 손실, 검증·시험 오차, 시간)."""
+          loss_eps=0.0, val_frac=0.0, keep_best=False, extra_loss=None):
+    """반환: history dict (epoch 별 학습 손실, 검증·시험 오차, 시간).
+    extra_loss(pred, idx) → 스칼라 텐서: 배치 손실에 더할 항 (1/2 물리 잔차). idx 는 학습 부분(검증 제외)에서의 표본 번호.
+    가장 좋은 시점은 검증 세트의 '데이터 오차'로만 골라요."""
     device = pick_device(device)
     torch.manual_seed(seed)
     model.to(device)
@@ -68,7 +70,10 @@ def train(model, x_train, y_train, x_test, y_test, epochs=500, batch_size=20, lr
         total = 0.0
         for i in range(0, len(xt), batch_size):
             idx = perm[i:i + batch_size]
-            loss = rel_l2(model(xt[idx]), yt[idx], floor).mean()
+            pred = model(xt[idx])
+            loss = rel_l2(pred, yt[idx], floor).mean()
+            if extra_loss is not None:
+                loss = loss + extra_loss(pred, idx)
             opt.zero_grad()
             loss.backward()
             opt.step()

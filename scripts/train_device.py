@@ -4,6 +4,7 @@
   python scripts/train_device.py --epochs 3 --log-every 1 --name device_cpu_test      # CPU 시험
   python scripts/train_device.py --epochs 500 --name device_all                        # GPU 본 학습
   python scripts/train_device.py --channels 0 1 --epochs 500 --name device_no_gate     # 게이트 위치 채널 빼기
+  python scripts/train_device.py --pino 0.1 --epochs 500 --name device_pino0.1          # 1/2 물리 잔차 손실
 """
 import argparse
 import os
@@ -16,7 +17,8 @@ import numpy as np
 import torch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from nop.data.device_data import load_device  # noqa: E402
+from nop.data.device_data import load_device, physics_arrays  # noqa: E402
+from nop.physics import DeviceResidual, bc_mv, residual_mv  # noqa: E402
 from nop.experiment import add_train_args, run_experiment  # noqa: E402
 from nop.models.fno import FNO2d, ChannelNormalized  # noqa: E402
 from nop.train import pick_device  # noqa: E402
@@ -48,6 +50,8 @@ if __name__ == "__main__":
     p.add_argument("--width", type=int, default=32)
     p.add_argument("--layers", type=int, default=4)
     p.add_argument("--padding", type=int, default=8)
+    p.add_argument("--pino", type=float, default=0.0, help="물리 잔차 손실 가중치 λ (0 이면 끔)")
+    p.add_argument("--pino-bc", type=float, default=1.0, help="경계 오차 항의 상대 가중치 (λ 에 곱함)")
     add_train_args(p)
     a = p.parse_args()
 
@@ -60,12 +64,42 @@ if __name__ == "__main__":
                         data["y_train"].mean(), data["y_train"].std())
     name = a.name or "device"
     print(f"소자 데이터 {X.shape[1]}x{X.shape[2]}, 채널 {a.channels}: 학습 {len(X)}, 시험 {len(data['x_test'])}")
-    out, errs, device = run_experiment(name, model, data, a, extra_config=dict(model="FNO2d-device", data_meta=d["meta"]))
+    from nop.train import pick_device
+    dev = pick_device(a.device)
+    resmod = DeviceResidual().to(dev)
+    extra = None
+    if a.pino > 0:
+        n_val = int(round(len(X) * a.val_frac))
+        pa = physics_arrays(d["params_train"][:a.n_train][:len(X) - n_val])
+        Nt = torch.tensor(pa["N"], dtype=torch.float32, device=dev)
+        Ut = torch.tensor(pa["unk"], device=dev)
+        Bt = torch.tensor(pa["bc"], dtype=torch.float32, device=dev)
+
+        def extra(pred, idx):
+            # 잔차와 경계 오차를 V_T 단위 제곱 평균으로 (데이터 손실은 상대 L2 로 0.01 크기)
+            r = resmod(pred, Nt[idx], Ut[idx])
+            res = (r ** 2).sum() / Ut[idx].sum()
+            bc = ((pred / 0.025852 - Bt[idx]) ** 2 * (~Ut[idx])).sum() / (~Ut[idx]).sum()
+            return a.pino * (res + a.pino_bc * bc)
+        print(f"물리 잔차 손실 켬: λ = {a.pino}, 경계 가중 {a.pino_bc}")
+    out, errs, device = run_experiment(name, model, data, a, extra_config=dict(model="FNO2d-device", data_meta=d["meta"]),
+                                       extra_loss=extra)
 
     P, rms, mx = mv_errors(model, data["x_test"], data["y_test"], device)
     import json
     h = json.load(open(f"{out}/history.json"))
-    h["summary"].update(test_rms_mV_mean=float(rms.mean()), test_rms_mV_max=float(rms.max()), test_maxabs_mV_mean=float(mx.mean()))
+    pt = physics_arrays(d["params_test"])
+    with torch.no_grad():
+        Pt = torch.tensor(P, dtype=torch.float32, device=device)
+        Nt2 = torch.tensor(pt["N"], dtype=torch.float32, device=device); Ut2 = torch.tensor(pt["unk"], device=device)
+        res = residual_mv(resmod.to(device), Pt, Nt2, Ut2).cpu().numpy()
+        bce = bc_mv(Pt, torch.tensor(pt["bc"], dtype=torch.float32, device=device), Ut2).cpu().numpy()
+        res_true = residual_mv(resmod, torch.tensor(data["y_test"], device=device), Nt2, Ut2).cpu().numpy()
+    h["summary"].update(test_rms_mV_mean=float(rms.mean()), test_rms_mV_max=float(rms.max()), test_maxabs_mV_mean=float(mx.mean()),
+                        test_residual_mV_mean=float(res.mean()), test_bc_mV_mean=float(bce.mean()),
+                        truth_residual_mV_mean=float(res_true.mean()))
+    print(f"물리 잔차 (야코비 환산): 예측 {res.mean():.2f} mV, 정답 자체 {res_true.mean():.2f} mV (h=0.5 로 푼 정답을 1 nm 격자에서 잰 바닥), "
+          f"경계 오차 {bce.mean():.2f} mV")
     json.dump(h, open(f"{out}/history.json", "w"), indent=1)
     print(f"전위 오차: RMS 평균 {rms.mean():.2f} mV (최악 표본 {rms.max():.1f} mV), 점별 최대 오차 평균 {mx.mean():.1f} mV")
 

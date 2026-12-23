@@ -18,6 +18,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 from nop.solvers.device2d import Geometry, boundary, doping_map, solve_device
+from nop.solvers.poisson import VT
 
 RANGES = dict(N_A=(1e17, 1e18), N_SD=(1e19, 1e20), sigma_y=(3.0, 7.0), sigma_x=(2.0, 4.0),
               L_g=(30.0, 60.0), V_g=(-0.5, 1.2))
@@ -86,3 +87,43 @@ def load_device(path, channels=(0, 1, 2)):
     out = {k: f[k][..., ch] if k.startswith("x_") else f[k] for k in ["x_train", "y_train", "x_test", "y_test", "params_train", "params_test"]}
     out["meta"] = json.loads(str(f["meta"]))
     return out
+
+
+# ------------------------------------------------------------------ 1/1 ~ 1/6 추가
+
+# 분포 밖 시험 세트: 매개변수 하나만 학습 범위 밖으로 (나머지는 학습 범위 그대로)
+OOD_SETS = {
+    "학습 분포": {},
+    "N_A 낮음 (3e16~1e17)": dict(N_A=(3e16, 1e17)),
+    "N_A 높음 (1e18~3e18)": dict(N_A=(1e18, 3e18)),
+    "L_g 짧음 (20~30 nm)": dict(L_g=(20.0, 30.0)),
+    "L_g 긺 (60~76 nm)": dict(L_g=(60.0, 76.0)),
+    "V_g 높음 (1.2~1.6 V)": dict(V_g=(1.2, 1.6)),
+    "V_g 낮음 (-1.0~-0.5 V)": dict(V_g=(-1.0, -0.5)),
+    "N_SD 낮음 (3e18~1e19)": dict(N_SD=(3e18, 1e19)),
+    "접합 깊음 (sigma_y 7~10)": dict(sigma_y=(7.0, 10.0)),
+}
+
+
+def make_param_set(params, h_solve=0.5, h_save=1.0, workers=2):
+    """주어진 매개변수 목록을 풀어 (X, Y) 를 만들어요."""
+    g = Geometry(h=h_save)
+    X = np.stack([encode_inputs(p, g) for p in params]).astype(np.float32)
+    Y = np.empty((len(params),) + g.shape, np.float32)
+    with ProcessPoolExecutor(max_workers=workers) as ex:
+        for i, phi in enumerate(ex.map(_solve_one, [(p, h_solve, h_save) for p in params], chunksize=2)):
+            Y[i] = phi
+    return X, Y
+
+
+def physics_arrays(params_array, g=None):
+    """물리 잔차 계산용: 매개변수 배열 (n, 6) → 도핑 N (cm^-3), 미지수 마스크, 디리클레 값 ψ_BC (V_T 단위)."""
+    g = g or Geometry()
+    n = len(params_array)
+    N = np.empty((n,) + g.shape); unk = np.empty((n,) + g.shape, bool); bc = np.empty((n,) + g.shape)
+    for i, row in enumerate(params_array):
+        p = dict(zip(PARAM_KEYS, row))
+        N[i] = doping_map(g, p["N_A"], p["N_SD"], p["sigma_y"], p["sigma_x"], p["L_g"])
+        dm, val, _ = boundary(g, N[i], p["V_g"], p["L_g"])
+        unk[i], bc[i] = ~dm, val
+    return dict(N=N, unk=unk, bc=bc)
