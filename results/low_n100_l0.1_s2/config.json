@@ -1,0 +1,91 @@
+{
+ "data": "data/device.npz",
+ "channels": [
+  0,
+  1,
+  2
+ ],
+ "n_train": 100,
+ "modes": 12,
+ "width": 32,
+ "layers": 4,
+ "padding": 8,
+ "pino": 0.1,
+ "pino_bc": 1.0,
+ "epochs": 500,
+ "batch": 20,
+ "lr": 0.001,
+ "step": 100,
+ "gamma": 0.5,
+ "device": "cuda",
+ "seed": 2,
+ "log_every": 100,
+ "val_frac": 0.1,
+ "keep_best": true,
+ "loss_eps": 0.0,
+ "name": "low_n100_l0.1_s2",
+ "params": 2368065,
+ "torch": "2.11.0+cu130",
+ "git_commit": "b19cf29",
+ "started": "2026-12-24 00:35:14",
+ "model": "FNO2d-device",
+ "data_meta": {
+  "n_train": 1000,
+  "n_test": 200,
+  "seed_train": 0,
+  "seed_test": 1,
+  "h_solve": 0.5,
+  "h_save": 1.0,
+  "grid": {
+   "Lx": 96.0,
+   "Ly": 48.0,
+   "t_ox": 3.0,
+   "shape": [
+    52,
+    97
+   ]
+  },
+  "ranges": {
+   "N_A": [
+    1e+17,
+    1e+18
+   ],
+   "N_SD": [
+    1e+19,
+    1e+20
+   ],
+   "sigma_y": [
+    3.0,
+    7.0
+   ],
+   "sigma_x": [
+    2.0,
+    4.0
+   ],
+   "L_g": [
+    30.0,
+    60.0
+   ],
+   "V_g": [
+    -0.5,
+    1.2
+   ]
+  },
+  "channels": [
+   "doping sign*log10(1+|N|/1e15)",
+   "V_g (V)",
+   "gate mask"
+  ],
+  "output": "phi (V)",
+  "solver": "FV nonlinear Poisson, Boltzmann carriers, Newton (nop.solvers.device2d)",
+  "wall_s": 1170.2,
+  "param_keys": [
+   "N_A",
+   "N_SD",
+   "sigma_y",
+   "sigma_x",
+   "L_g",
+   "V_g"
+  ]
+ }
+}
