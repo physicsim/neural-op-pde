@@ -1,8 +1,8 @@
 # neural-op-pde: 반도체 소자 전위의 신경 연산자 대리 모델과 그 한계
 
-> **English summary.** Fourier Neural Operators (FNO) trained on solver data for 1D Burgers, 2D Darcy flow and the 2D nonlinear Poisson equation of a MOSFET-like cross-section (equilibrium, Boltzmann carriers). The device FNO predicts the potential with 2.2–2.7 mV RMS error (V_T = 25.9 mV) and is 140× faster than the Newton solver on the same CPU (3,800× on GPU). The most useful result is not the FNO alone but **FNO + Newton**: as an initial guess it gives the *exact* solver answer 4.7× faster (also out of distribution), and one Newton step both corrects it to the 1 nm-grid accuracy 8× faster than solving, and estimates its error without ground truth (failure-detection AUROC 0.99 vs 0.92 for a 5-model ensemble). Negative results are reported too: no speed-up over a cheap spectral solver at equal accuracy (Burgers), a physics-informed loss that hurt accuracy with abundant data, and ensembles that do not fix systematic extrapolation errors.
+> **English summary.** Fourier Neural Operators (FNO) trained on solver data for 1D Burgers, 2D Darcy flow and the 2D nonlinear Poisson equation of a MOSFET-like cross-section (equilibrium, Boltzmann carriers). The device FNO predicts the potential with 2.2–2.7 mV RMS error (V_T = 25.9 mV) and is 140× faster than the Newton solver on the same CPU (3,800× on GPU). The most useful result is not the FNO alone but **FNO + Newton**: as an initial guess it gives the *exact* solver answer 4.7× faster (also out of distribution), and one Newton step both corrects it to the 1 nm-grid accuracy 8× faster than solving, and estimates its error without ground truth (failure-detection AUROC 0.99 vs 0.92 for a 5-model ensemble). Negative results are reported too: no speed-up over a cheap spectral solver at equal accuracy (Burgers), a physics-informed loss that hurt accuracy, more so the less data there was (2.1× worse with 100 training samples), and ensembles that do not fix systematic extrapolation errors.
 
-**진행:** 2026-12-17 시작 · 결과 확정 · 1/7 적은 데이터 실험 진행 중
+**진행:** 2026-12-17 ~ 2026-12-24 · 결과 확정 · 공개 준비
 
 ---
 
@@ -16,7 +16,7 @@
 | 가장 쓸모 있는 사용법은? | **FNO 를 뉴턴 초기값으로**: 같은 정답을 4.7 배 빠르게 (반복 24 → 5), 분포 밖에서도 정확도 손실 0 | 그림 7 |
 | 정답 없이 틀렸는지 알 수 있나? | **뉴턴 한 걸음 보정량**이 오차를 0.96 배로 추정, 실패 감지 AUROC **0.99** (앙상블 0.92) | 그림 6 |
 | 분포 밖에서는? | 기판 도핑을 범위 위로 올리면 9.3 배, 축적 영역(V_g 낮음)은 5.9 배 나빠짐. 앙상블은 이 체계적 오차를 못 줄임 | 그림 5 |
-| 물리 잔차 손실(PINO)은? | 데이터 1000 개에서는 경계 오차만 2.2 배 줄고 정확도는 16~71 % 나빠짐 | 그림 8 |
+| 물리 잔차 손실(PINO)은? | **데이터가 적을수록 더 해로움**: λ = 0.1 에서 1000 개 1.16 배, 300 개 1.43 배, 100 개 2.11 배 나빠짐. 경계 오차만 줄어듦 | 그림 8 |
 
 ### 대표 그림
 | | |
@@ -86,7 +86,7 @@
 - **분포 밖:** 학습 범위를 벗어나면 3 ~ 9 배 나빠짐. 감지는 되지만(AUROC 0.99) 고치려면 솔버가 필요.
 - **비교의 공정성:** DeepONet 은 하이퍼파라미터를 조정하지 않음. 시드는 대부분 3 개 (앙상블은 5 개).
 - **비용:** 데이터 생성과 학습 시간을 포함하면 약 1,500 번 이상 풀어야 이득.
-- **물리 잔차 손실:** 잔차를 학습 격자(1 nm)에서 재고 정답은 0.5 nm 로 풀어 목표가 어긋남. 야코비 정규화 잔차는 넓게 퍼진 오차에 둔감.
+- **물리 잔차 손실:** 정답이 있는 같은 입력에서만 잔차를 재서 새 정보가 없었고, 잔차(1 nm 격자)와 정답(0.5 nm)의 목표가 어긋남. 정답 없는 추가 입력에서 재는 표준 PINO 방식은 시험하지 않음.
 
 ---
 
